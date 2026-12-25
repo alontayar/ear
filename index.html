@@ -263,6 +263,24 @@ const fromHash=()=>QUIZZES.some(z=>'#'+z.id===location.hash)&&(st.quiz=location.
 fromHash();
 if(!quiz())st.quiz='tritone';
 QUIZZES.forEach(z=>{if(!okSheets(st.sheets[z.id]))st.sheets[z.id]={practice:makeSheet(z),test:makeSheet(z)}});
+/* ---------- מדידה אנונימית (Umami) ---------- */
+const MODE={practice:'תרגול',test:'בוחן'};
+const quizName=()=>quiz().say[1]+' + '+quiz().say[0];
+const cell=(s,c)=>[...SECTIONS[s].kinds[c]].reverse().map(x=>quiz().lab[x]).join('/'); // מלמעלה למטה, כמו בטבלה
+function log(name,data){try{const p=window.umami&&window.umami.track(name,{'מבחן':quizName(),'מצב':MODE[st.mode],...data});if(p&&p.catch)p.catch(()=>{})}catch(e){}}
+const logMiss=(q,c)=>log('טעות',{'חלק':SECTIONS[q.s].label,'התשובה':cell(q.s,q.a),'סומן':cell(q.s,c),'בלבול':cell(q.s,q.a)+' ← '+cell(q.s,c)});
+function logStart(){const sh=sheet();if(!sh.begun){sh.begun=true;log('התחלת דף')}}
+function logTest(sh){
+  const part=s=>{const qs=sh.q.filter(q=>q.s===s);return half(qs.reduce((a,q)=>a+points(q),0))+'/'+qs.length},d={};
+  SECTIONS.forEach((S,s)=>d[S.label]=part(s));
+  log('סיום בוחן',{'ציון':half(sh.q.reduce((a,q)=>a+points(q),0))+'/'+TOTAL,'ללא מענה':sh.q.filter(q=>!answered(q)).length,...d});
+  sh.q.forEach(q=>{if(q.pick!==null&&q.pick!==q.a)logMiss(q,q.pick)});
+}
+/* זמן פעיל: נספר רק כשהדף גלוי והייתה נגיעה בדקה האחרונה */
+let seen=0,secs=0;
+['pointerdown','keydown','scroll'].forEach(e=>addEventListener(e,()=>{seen=Date.now()},{passive:true}));
+setInterval(()=>{if(document.visibilityState==='visible'&&Date.now()-seen<60000&&++secs%30===0)log('30 שניות פעילות')},1000);
+
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
 let act=null,warned=false; // act = {i,step}: המדרגה שממלאים עכשיו
 
@@ -351,15 +369,15 @@ $('sheet').addEventListener('click',e=>{
   if(b.dataset.pick!==undefined){
     const c=+b.dataset.pick;
     if(sh.done||(drill()&&solved(q)))return void play(pitches(q.r,S.kinds[c]),{row:i});
-    if(drill()){if(c===q.a)q.pick=c;else if(!q.wrong.includes(c))q.wrong.push(c)}
-    else q.pick=q.pick===c?null:c;
+    if(drill()){if(c===q.a)q.pick=c;else if(!q.wrong.includes(c)){q.wrong.push(c);logMiss(q,c)}logStart()}
+    else{q.pick=q.pick===c?null:c;logStart()}
   }else if(b.dataset.step!==undefined){
     const old=act,j=+b.dataset.step;
     act=old&&old.i===i&&old.step===j?null:{i,step:j};
     if(old&&old.i!==i)drawRow(old.i);
   }else if(b.dataset.note!==undefined){
     const p=+b.dataset.note,j=act.step;
-    q.notes[j]=p;
+    q.notes[j]=p;logStart();
     if(drill()){
       let n=q.r+p;const base=pitches(q.r,S.kinds[q.a])[j];while(n<=base)n+=12;
       play([n]);
@@ -374,7 +392,7 @@ $('go').addEventListener('click',()=>{
   if(!drill()&&!sh.done){
     const left=sh.q.filter(q=>!answered(q)).length;
     if(left&&!warned){warned=true;$('msg').textContent=left===1?'נשארה שאלה אחת בלי תשובה מלאה.':`נשארו ${left} שאלות בלי תשובה מלאה.`;$('go').textContent='לסיים בכל זאת';return}
-    sh.done=true;sh.when=new Date().toLocaleDateString('he-IL');
+    sh.done=true;sh.when=new Date().toLocaleDateString('he-IL');logTest(sh);
   }else st.sheets[st.quiz][st.mode]=makeSheet(quiz());
   act=null;ticket++;if(ctx)hush();
   save();draw();scrollTo(0,0);
@@ -385,7 +403,7 @@ document.querySelector('.modes').addEventListener('click',e=>{
 });
 $('quizzes').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b||b.dataset.quiz===st.quiz)return;
-  st.quiz=b.dataset.quiz;history.replaceState(null,'','#'+st.quiz);swap();
+  st.quiz=b.dataset.quiz;log('בחירת מבחן');history.replaceState(null,'','#'+st.quiz);swap();
   document.querySelector(`[data-quiz="${st.quiz}"]`).focus({preventScroll:true});
 });
 function swap(){act=null;ticket++;if(ctx)hush();save();draw()}
@@ -394,5 +412,6 @@ save();
 draw();
 </script>
 <script src="piano.js"></script>
+<script defer src="https://cloud.umami.is/script.js" data-website-id="fd90e190-fe4a-4880-a60c-8755b29d8541" data-domains="alontayar.github.io" data-exclude-hash="true" data-exclude-search="true"></script>
 </body>
 </html>
