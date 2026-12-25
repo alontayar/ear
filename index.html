@@ -162,7 +162,7 @@ const SECTIONS=[
 ];
 const TOTAL=SECTIONS.reduce((a,s)=>a+s.count,0);
 const NOTES=['C','C#','D','Eb','E','F','F#','G','Ab','A','Bb','B'];
-const KEY='kvarta-tritone-1';
+const KEY='kvarta-tritone-2';
 const $=id=>document.getElementById(id);
 const rnd=n=>Math.floor(Math.random()*n);
 const pitches=(root,k)=>k.reduce((a,x)=>[...a,a[a.length-1]+x],[root]);
@@ -219,6 +219,10 @@ function makeSection(s){
   const S=SECTIONS[s];let a;
   do a=Array.from({length:S.count},()=>rnd(S.kinds.length));
   while(new Set(a).size<Math.min(S.kinds.length,3)); // בלי דף שכולו אותה תשובה
+  if(S.root){ // פדל דו: כל מבנה פעם אחת בלבד, בסדר אקראי
+    a=S.kinds.map((_,i)=>i);
+    for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}
+  }
   let prev=-1;
   return a.map(x=>{
     let r;
