@@ -322,10 +322,9 @@ let act=null,warned=false; // act = {i,step}: המדרגה שממלאים עכש
 
 const sheet=()=>st.sheets[st.quiz][st.mode];
 const drill=()=>st.mode==='practice';
-const notesOK=q=>target(q).every((n,i)=>n===q.notes[i]);
 const solved=q=>q.pick===q.a;
-const answered=q=>q.pick!==null&&(q.s!==3||q.notes.every(n=>n!==null));
-const points=q=>q.s===3?(solved(q)?.5:0)+(notesOK(q)?.5:0):+solved(q);
+const answered=q=>q.pick!==null; // מילוי הצלילים ב־16–20 הוא רשות
+const points=q=>+solved(q);
 const half=n=>(n%1?(Math.floor(n)||'')+'½':''+n);
 
 const SHARP='<svg class="ac" viewBox="0 0 8 19"><path d="M2.600 3v14M5.400 2v14M.6 7.600l6.800-1.700M.6 13.100l6.800-1.700"/></svg>';
@@ -427,7 +426,7 @@ $('go').addEventListener('click',()=>{
   const sh=sheet();
   if(!drill()&&!sh.done){
     const left=sh.q.filter(q=>!answered(q)).length;
-    if(left&&!warned){warned=true;$('msg').textContent=left===1?'נשארה שאלה אחת בלי תשובה מלאה.':`נשארו ${left} שאלות בלי תשובה מלאה.`;$('go').textContent='לסיים בכל זאת';return}
+    if(left&&!warned){warned=true;$('msg').textContent=left===1?'נשארה שאלה אחת בלי תשובה.':`נשארו ${left} שאלות בלי תשובה.`;$('go').textContent='לסיים בכל זאת';return}
     sh.done=true;sh.when=new Date().toLocaleDateString('he-IL');logTest(sh);
   }else st.sheets[st.quiz][st.mode]=makeSheet(quiz());
   act=null;ticket++;if(ctx)hush();
