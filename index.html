@@ -386,9 +386,10 @@ function draw(){
   $('what').innerHTML=z.what.replace(/\{(\d)\}/g,(_,n)=>`<bdi dir="ltr">${z.lab[n]}</bdi>`);
   $('score').hidden=!sh.done;
   if(sh.done){$('total').textContent=half(sh.q.reduce((a,q)=>a+points(q),0))+'/'+TOTAL;$('when').textContent=sh.when}
-  $('how').textContent=drill()?'לוחצים על המספר ושומעים. בכל משבצת קוראים מלמטה למעלה. בשורה פתורה, לחיצה על משבצת משמיעה אותה.'
+  const opt=' בשאלות <bdi dir="ltr">16–20</bdi> כתיבת הצלילים היא רשות.';
+  $('how').innerHTML=drill()?'לוחצים על המספר ושומעים. בכל משבצת קוראים מלמטה למעלה. בשורה פתורה, לחיצה על משבצת משמיעה אותה.'+opt
     :sh.done?'משבצת חצויה היא טעות, ומשבצת ממוסגרת היא התשובה. לחיצה על משבצת משמיעה אותה.'
-    :'לוחצים על המספר ושומעים, כמה פעמים שרוצים. בכל משבצת קוראים מלמטה למעלה.';
+    :'לוחצים על המספר ושומעים, כמה פעמים שרוצים. בכל משבצת קוראים מלמטה למעלה.'+opt;
   $('go').textContent=drill()?'דף חדש':sh.done?'בוחן חדש':'סיום';
   $('msg').textContent='';warned=false;
 }
