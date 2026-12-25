@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>בוחן שמיעה: מרווחים</title>
-<meta name="description" content="זיהוי טרצות, קוורטות, טריטונים והצירופים ביניהם, משני צלילים ועד ארבעה.">
+<meta name="description" content="זיהוי סקונדות, טרצות, קוורטות, טריטונים והצירופים ביניהם, משני צלילים ועד ארבעה.">
 <meta name="theme-color" content="#ffffff">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='16'/%3E%3Cpath d='M6 23h5M11 23 26 9M11 18h5M16 13.500h5M21 9h5' stroke='%23fff' stroke-width='2' fill='none'/%3E%3C/svg%3E">
 <style>
@@ -23,7 +23,7 @@ button:disabled{cursor:default}
 /* head */
 .head{display:flex;justify-content:space-between;align-items:flex-start;gap:24px;padding:0 var(--brk) 0 var(--bars);margin-bottom:22px}
 .intro{padding:0 var(--brk) 0 var(--bars);margin-bottom:22px;min-height:2.8em;text-wrap:pretty}
-.quizzes{display:grid;grid-template-columns:repeat(4,112px);border:var(--thin) solid;direction:ltr}
+.quizzes{display:grid;flex:0 1 522px;grid-template-columns:repeat(5,minmax(0,1fr));border:var(--thin) solid;direction:ltr}
 .quizzes button{height:44px;font-size:22px;display:flex;justify-content:center;align-items:center;gap:.6em}
 .quizzes button+button{border-left:var(--thin) solid}
 .quizzes [aria-pressed=true]{background:var(--k);color:var(--p)}
@@ -131,8 +131,8 @@ button:disabled{cursor:default}
  .kbd{padding:10px}
  .keys{height:128px}
  .head{flex-direction:column;align-items:stretch;gap:12px;margin-bottom:16px}
- .quizzes{grid-template-columns:repeat(4,minmax(0,1fr))}
- .quizzes button{font-size:clamp(18px,5.6vw,22px);gap:.45em}
+ .quizzes{flex:none}
+ .quizzes button{font-size:clamp(15px,4.7vw,22px);gap:.4em}
  .intro{min-height:0}
  .modes button{flex:1}
  .score{gap:12px}.score b{font-size:64px}
@@ -161,12 +161,14 @@ button:disabled{cursor:default}
 <script>
 'use strict';
 /* מבחנים. iv: שני המרווחים בחצאי טונים, הקטן ואז הגדול [0,1]. lab: איך הם נכתבים בטבלה. up: כמה להרים את הרגיסטר.
+   twice: בשלושה צלילים יש גם אפשרות רביעית, המרווח הגדול פעמיים.
    names: שמות הקלידים השחורים לפי האיות שמתאים לאקורדים של המבחן. */
 const QUIZZES=[
   {id:'tritone',iv:[5,6],lab:['4','+4'], say:['קוורטה','טריטון'],          up:0,names:{},                 what:'קוורטה היא {0}, וטריטון הוא {1}.'},
-  {id:'thirds', iv:[3,4],lab:['−3','+3'],say:['טרצה קטנה','טרצה גדולה'],   up:5,names:{6:'Gb',1:'Db'},    what:'טרצה גדולה היא {1}, וטרצה קטנה היא {0}.'},
+  {id:'thirds', iv:[3,4],lab:['−3','+3'],say:['טרצה קטנה','טרצה גדולה'],   up:5,names:{6:'Gb',1:'Db'},twice:true,what:'טרצה גדולה היא {1}, וטרצה קטנה היא {0}.'},
   {id:'major3', iv:[5,4],lab:['4','+3'], say:['קוורטה','טרצה גדולה'],      up:0,names:{},                 what:'טרצה גדולה היא {1}, וקוורטה היא {0}.'},
-  {id:'minor3', iv:[5,3],lab:['4','−3'], say:['קוורטה','טרצה קטנה'],       up:0,names:{6:'Gb',1:'Db'},    what:'טרצה קטנה היא {1}, וקוורטה היא {0}.'}
+  {id:'minor3', iv:[5,3],lab:['4','−3'], say:['קוורטה','טרצה קטנה'],       up:0,names:{6:'Gb',1:'Db'},    what:'טרצה קטנה היא {1}, וקוורטה היא {0}.'},
+  {id:'seconds',iv:[1,2],lab:['−2','+2'],say:['סקונדה קטנה','סקונדה גדולה'],up:10,roots:[60,72],names:{1:'Db'},twice:true,what:'סקונדה גדולה היא {1}, וסקונדה קטנה היא {0}.'}
 ];
 /* מבנים: מלמטה למעלה. 0 = המרווח הראשון של המבחן, 1 = השני. סדר העמודות כמו בדף המודפס. */
 const FOUR=[[1,0,1],[1,0,0],[0,1,0],[0,0,1],[0,0,0]];
@@ -181,9 +183,10 @@ const NOTES=['C','C#','D','Eb','E','F','F#','G','Ab','A','Bb','B'];
 const KEY='ear-3',OLD='kvarta-tritone-2';
 const $=id=>document.getElementById(id);
 const rnd=n=>Math.floor(Math.random()*n);
+const kindsOf=(s,z=quiz())=>s===1&&z.twice?[...SECTIONS[1].kinds,[1,1]]:SECTIONS[s].kinds;
 const quiz=()=>QUIZZES.find(z=>z.id===st.quiz);
 const pitches=(root,k)=>k.reduce((a,x)=>[...a,a[a.length-1]+quiz().iv[x]],[root]);
-const target=q=>pitches(0,SECTIONS[q.s].kinds[q.a]).slice(1).map(x=>x%12);
+const target=q=>pitches(0,kindsOf(q.s)[q.a]).slice(1).map(x=>x%12);
 
 /* ---------- סאונד ---------- */
 let ctx,out,bufs,live=[],timers=[];
@@ -232,25 +235,25 @@ async function play(notes,{arp=false,row=null}={}){
 }
 
 /* ---------- דף ---------- */
-function makeSection(s,up){
-  const S=SECTIONS[s];let a;
+function makeSection(s,z){
+  const S=SECTIONS[s],K=kindsOf(s,z),up=z.up;let a;
   const lo=S.lo+up,hi=S.count===4?S.hi:S.hi+up;
-  do a=Array.from({length:S.count},()=>rnd(S.kinds.length));
-  while(new Set(a).size<Math.min(S.kinds.length,3)); // בלי דף שכולו אותה תשובה
+  do a=Array.from({length:S.count},()=>rnd(K.length));
+  while(new Set(a).size<Math.min(K.length,S.count===5?3:4)); // בלי דף שכולו אותה תשובה
   if(S.root){ // פדל דו: כל מבנה פעם אחת בלבד, בסדר אקראי
-    a=S.kinds.map((_,i)=>i);
+    a=K.map((_,i)=>i);
     for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}
   }
   let prev=-1;
   return a.map(x=>{
     let r;
-    if(S.root)r=S.root[rnd(S.root.length)];
+    if(S.root){const R=z.roots||S.root;r=R[rnd(R.length)]}
     else do r=lo+rnd(hi-lo+1);while(r===prev);
     prev=r;
     return {s,a:x,r,pick:null,wrong:[],notes:[null,null,null]};
   });
 }
-const makeSheet=z=>({done:false,when:null,q:SECTIONS.flatMap((_,s)=>makeSection(s,z.up))});
+const makeSheet=z=>({done:false,when:null,q:SECTIONS.flatMap((_,s)=>makeSection(s,z))});
 const okSheets=o=>o&&[o.practice,o.test].every(x=>x&&x.q.length===TOTAL);
 let st={quiz:'tritone',mode:'practice',sheets:{}};
 try{
@@ -266,7 +269,7 @@ QUIZZES.forEach(z=>{if(!okSheets(st.sheets[z.id]))st.sheets[z.id]={practice:make
 /* ---------- מדידה אנונימית (Umami) ---------- */
 const MODE={practice:'תרגול',test:'בוחן'};
 const quizName=()=>quiz().say[1]+' + '+quiz().say[0];
-const cell=(s,c)=>[...SECTIONS[s].kinds[c]].reverse().map(x=>quiz().lab[x]).join('/'); // מלמעלה למטה, כמו בטבלה
+const cell=(s,c)=>[...kindsOf(s)[c]].reverse().map(x=>quiz().lab[x]).join('/'); // מלמעלה למטה, כמו בטבלה
 function log(name,data){try{const p=window.umami&&window.umami.track(name,{'מבחן':quizName(),'מצב':MODE[st.mode],...data});if(p&&p.catch)p.catch(()=>{})}catch(e){}}
 const logMiss=(q,c)=>log('טעות',{'חלק':SECTIONS[q.s].label,'התשובה':cell(q.s,q.a),'סומן':cell(q.s,c),'בלבול':cell(q.s,q.a)+' ← '+cell(q.s,c)});
 function logStart(){const sh=sheet();if(!sh.begun){sh.begun=true;log('התחלת דף')}}
@@ -301,7 +304,7 @@ const ARP='<svg viewBox="0 0 26 20" fill="none" stroke="currentColor" stroke-wid
 
 function rowHTML(q,i){
   const S=SECTIONS[q.s],open=drill()||sheet().done,fin=sheet().done;
-  const cells=S.kinds.map((k,c)=>{
+  const cells=kindsOf(q.s).map((k,c)=>{
     let cl='pick';
     if(drill()){if(solved(q)&&c===q.a)cl+=' on';if(q.wrong.includes(c))cl+=' no'}
     else if(fin){if(c===q.pick)cl+=c===q.a?' on':' no';if(c===q.a&&q.pick!==q.a)cl+=' was'}
@@ -344,7 +347,7 @@ function draw(){
   $('sheet').innerHTML=SECTIONS.map((S,s)=>{
     const qs=sh.q.slice(i,i+S.count),rows=qs.map((q,j)=>rowHTML(q,i+j)).join('');i+=S.count;
     const sc=sh.done?` &nbsp;<bdi>${half(qs.reduce((a,q)=>a+points(q),0))}/${S.count}</bdi>`:'';
-    return `<section class="sec s${s}" aria-label="${S.label}"><div class="rows">${rows}</div><div class="brk"><span>${S.label}${sc}</span></div></section>`;
+    return `<section class="sec s${s}" style="--n:${kindsOf(s).length}" aria-label="${S.label}"><div class="rows">${rows}</div><div class="brk"><span>${S.label}${sc}</span></div></section>`;
   }).join('');
   const z=quiz();
   $('quizzes').innerHTML=QUIZZES.map(x=>`<button data-k="z${x.id}" data-quiz="${x.id}" aria-pressed="${x===z}" aria-label="${x.say[1]} ו${x.say[0]}"><span>${x.lab[1]}</span><span>${x.lab[0]}</span></button>`).join('');
@@ -365,10 +368,10 @@ function openNext(q,i,from){
 $('sheet').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
   const i=+b.closest('[data-row]').dataset.row,sh=sheet(),q=sh.q[i],S=SECTIONS[q.s];
-  if(b.dataset.play)return void play(pitches(q.r,S.kinds[q.a]),{arp:b.dataset.play==='arp',row:i});
+  if(b.dataset.play)return void play(pitches(q.r,kindsOf(q.s)[q.a]),{arp:b.dataset.play==='arp',row:i});
   if(b.dataset.pick!==undefined){
     const c=+b.dataset.pick;
-    if(sh.done||(drill()&&solved(q)))return void play(pitches(q.r,S.kinds[c]),{row:i});
+    if(sh.done||(drill()&&solved(q)))return void play(pitches(q.r,kindsOf(q.s)[c]),{row:i});
     if(drill()){if(c===q.a)q.pick=c;else if(!q.wrong.includes(c)){q.wrong.push(c);logMiss(q,c)}logStart()}
     else{q.pick=q.pick===c?null:c;logStart()}
   }else if(b.dataset.step!==undefined){
@@ -379,7 +382,7 @@ $('sheet').addEventListener('click',e=>{
     const p=+b.dataset.note,j=act.step;
     q.notes[j]=p;logStart();
     if(drill()){
-      let n=q.r+p;const base=pitches(q.r,S.kinds[q.a])[j];while(n<=base)n+=12;
+      let n=q.r+p;const base=pitches(q.r,kindsOf(q.s)[q.a])[j];while(n<=base)n+=12;
       play([n]);
       if(p===target(q)[j])openNext(q,i,j+1);
     }else openNext(q,i,j+1);
@@ -403,7 +406,8 @@ document.querySelector('.modes').addEventListener('click',e=>{
 });
 $('quizzes').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b||b.dataset.quiz===st.quiz)return;
-  st.quiz=b.dataset.quiz;log('בחירת מבחן');history.replaceState(null,'','#'+st.quiz);swap();
+  st.quiz=b.dataset.quiz;swap();log('בחירת מבחן');
+  try{history.replaceState(null,'','#'+st.quiz)}catch(e){} // חסום בתצוגות מקדימות
   document.querySelector(`[data-quiz="${st.quiz}"]`).focus({preventScroll:true});
 });
 function swap(){act=null;ticket++;if(ctx)hush();save();draw()}
