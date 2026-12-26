@@ -147,6 +147,8 @@ button:disabled{cursor:default}
  .num .arp{flex:0 0 36px;margin:-6px 0 0}
  .pick,.s1 .pick,.s3 .pick{font-size:21px;line-height:26px}
  .pick span{min-width:32px}
+ .s2[style*="--n:6"] .pick,.s3[style*="--n:6"] .pick{font-size:clamp(17px,5.2vw,21px)}
+ .s2[style*="--n:6"] .pick span,.s3[style*="--n:6"] .pick span{min-width:clamp(23px,7.4vw,32px)}
  .brk{margin-left:6px}.brk::before{width:6px}.brk span{font-size:16px;margin-left:4px}
  .stair{grid-column:2;width:auto;height:128px;margin:0;border:var(--thin) solid;border-top:0;display:grid;place-items:center;align-self:auto}
  .stair .in{position:relative;width:212px;height:118px}
@@ -193,6 +195,7 @@ button:disabled{cursor:default}
 'use strict';
 /* מבחנים. iv: שני המרווחים בחצאי טונים, הקטן ואז הגדול [0,1]. lab: איך הם נכתבים בטבלה. up: כמה להרים את הרגיסטר.
    twice: בשלושה צלילים יש גם אפשרות רביעית, המרווח הגדול פעמיים.
+   thrice: בארבעה צלילים יש גם אפשרות שישית, המרווח הגדול שלוש פעמים.
    low: הצליל הכי נמוך בארבעה צלילים (52 = מי שמתחת לדו אמצעי).
    names: שמות הקלידים השחורים לפי האיות שמתאים לאקורדים של המבחן. */
 const QUIZZES=[
@@ -202,7 +205,7 @@ const QUIZZES=[
   {id:'thirds', iv:[3,4],lab:['−3','+3'],say:['טרצה קטנה','טרצה גדולה'],   up:5,names:{6:'Gb',1:'Db'},twice:true,what:'טרצה גדולה היא {1}, וטרצה קטנה היא {0}.'},
   {id:'major3', iv:[5,4],lab:['4','+3'], say:['קוורטה','טרצה גדולה'],      up:0,names:{},                 what:'טרצה גדולה היא {1}, וקוורטה היא {0}.'},
   {id:'minor3', iv:[5,3],lab:['4','−3'], say:['קוורטה','טרצה קטנה'],       up:0,names:{6:'Gb',1:'Db'},    what:'טרצה קטנה היא {1}, וקוורטה היא {0}.'},
-  {id:'seconds',iv:[1,2],lab:['−2','+2'],say:['סקונדה קטנה','סקונדה גדולה'],up:10,roots:[60,72],names:{1:'Db'},twice:true,what:'סקונדה גדולה היא {1}, וסקונדה קטנה היא {0}.'}
+  {id:'seconds',iv:[1,2],lab:['−2','+2'],say:['סקונדה קטנה','סקונדה גדולה'],up:10,roots:[60,72],names:{1:'Db'},twice:true,thrice:true,what:'סקונדה גדולה היא {1}, וסקונדה קטנה היא {0}.'}
 ];
 /* מבנים: מלמטה למעלה. 0 = המרווח הראשון של המבחן, 1 = השני. סדר העמודות כמו בדף המודפס. */
 const FOUR=[[1,0,1],[1,0,0],[0,1,0],[0,0,1],[0,0,0]];
@@ -217,7 +220,7 @@ const NOTES=['C','C#','D','Eb','E','F','F#','G','Ab','A','Bb','B'];
 const KEY='ear-3',OLD='kvarta-tritone-2';
 const $=id=>document.getElementById(id);
 const rnd=n=>Math.floor(Math.random()*n);
-const kindsOf=(s,z=quiz())=>s===1&&z.twice?[...SECTIONS[1].kinds,[1,1]]:SECTIONS[s].kinds;
+const kindsOf=(s,z=quiz())=>s===1&&z.twice?[...SECTIONS[1].kinds,[1,1]]:s>1&&z.thrice?[...FOUR,[1,1,1]]:SECTIONS[s].kinds;
 const optsOf=q=>q.k||kindsOf(q.s);
 const quiz=()=>QUIZZES.find(z=>z.id===st.quiz);
 const pitches=(root,k)=>k.reduce((a,x)=>[...a,a[a.length-1]+quiz().iv[x]],[root]);
@@ -308,6 +311,7 @@ function makeSection(s,z){
   if(S.root){ // פדל דו: כל מבנה פעם אחת בלבד, בסדר אקראי
     a=K.map((_,i)=>i);
     for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}
+    a.length=S.count; // בסקונדות יש שישה מבנים לחמש שאלות
   }
   let prev=-1;
   return a.map(x=>{
